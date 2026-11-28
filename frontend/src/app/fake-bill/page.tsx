@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   UploadCloud,
   ShieldAlert,
@@ -12,6 +12,7 @@ import {
   FileImage,
   Maximize2,
   X,
+  ScanSearch,
 } from "lucide-react";
 import { useAppContext } from "@/context/AppContext";
 import { API_BASE, analyzeFakeBillApi, FakeBillResult } from "@/lib/api";
@@ -22,49 +23,54 @@ export default function FakeBillPage() {
   const { geminiApiKey } = useAppContext();
   const [mode, setMode] = useState<BillMode>("fake");
   const [previewUrl, setPreviewUrl] = useState<string>(`${API_BASE}/api/fake-bill/sample/fake`);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pendingSample, setPendingSample] = useState<"fake" | "real" | null>("fake");
   const [result, setResult] = useState<FakeBillResult | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [zoomOpen, setZoomOpen] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const initialLoadedRef = useRef<boolean>(false);
 
-  const runSample = async (sample: "fake" | "real") => {
+  // Chọn mẫu demo → chỉ set preview, chưa gọi API
+  const selectSample = (sample: "fake" | "real") => {
     setMode(sample);
     setPreviewUrl(`${API_BASE}/api/fake-bill/sample/${sample}`);
-    setLoading(true);
+    setPendingSample(sample);
+    setPendingFile(null);
+    setResult(null);
     setError(null);
-    try {
-      const data = await analyzeFakeBillApi({ sampleType: sample, apiKey: geminiApiKey });
-      setResult(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể giám định mẫu biên lai.");
-    } finally {
-      setLoading(false);
-    }
   };
 
-  const handleUpload = async (file: File) => {
+  // Tải ảnh lên → chỉ set preview, chưa gọi API
+  const handleUpload = (file: File) => {
     setMode("custom");
     setPreviewUrl(URL.createObjectURL(file));
+    setPendingFile(file);
+    setPendingSample(null);
+    setResult(null);
+    setError(null);
+  };
+
+  // Bấm nút "Kiểm tra ngay" → mới gọi API
+  const runAnalysis = async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await analyzeFakeBillApi({ image: file, apiKey: geminiApiKey });
+      let data: FakeBillResult;
+      if (pendingFile) {
+        data = await analyzeFakeBillApi({ image: pendingFile, apiKey: geminiApiKey });
+      } else if (pendingSample) {
+        data = await analyzeFakeBillApi({ sampleType: pendingSample, apiKey: geminiApiKey });
+      } else {
+        return;
+      }
       setResult(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Lỗi khi phân tích ảnh tải lên.");
+      setError(err instanceof Error ? err.message : "Lỗi khi phân tích ảnh.");
     } finally {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    if (initialLoadedRef.current) return;
-    initialLoadedRef.current = true;
-    runSample("fake");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   return (
     <div className="space-y-5">
@@ -81,7 +87,7 @@ export default function FakeBillPage() {
         <div className="ribbon-recessed inline-flex items-center gap-1 p-1 self-start md:self-auto flex-shrink-0">
           <button
             type="button"
-            onClick={() => runSample("fake")}
+            onClick={() => selectSample("fake")}
             className={`px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
               mode === "fake"
                 ? "ribbon-part text-[var(--r-accent)] font-semibold"
@@ -92,7 +98,7 @@ export default function FakeBillPage() {
           </button>
           <button
             type="button"
-            onClick={() => runSample("real")}
+            onClick={() => selectSample("real")}
             className={`px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
               mode === "real"
                 ? "ribbon-part text-[var(--r-accent)] font-semibold"
@@ -112,8 +118,7 @@ export default function FakeBillPage() {
           e.preventDefault();
           const file = e.dataTransfer.files?.[0];
           if (file) handleUpload(file);
-        }}
-        className="ribbon-recessed p-5 transition cursor-pointer flex flex-col sm:flex-row items-center justify-between gap-4 border-dashed hover:border-[var(--r-accent)]"
+        }}        className="ribbon-recessed p-5 transition cursor-pointer flex flex-col sm:flex-row items-center justify-between gap-4 border-dashed hover:border-[var(--r-accent)]"
       >
         <input
           id="fake-bill-file-input"
@@ -124,6 +129,7 @@ export default function FakeBillPage() {
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) handleUpload(f);
+            e.target.value = "";
           }}
           className="hidden"
         />
@@ -143,6 +149,23 @@ export default function FakeBillPage() {
         <span className="ribbon-btn-accent px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap">
           Chọn ảnh từ máy
         </span>
+      </div>
+
+      {/* Nút Kiểm tra ngay */}
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={runAnalysis}
+          disabled={loading}
+          className="ribbon-btn-accent inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+        >
+          {loading ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <ScanSearch className="w-4 h-4" />
+          )}
+          {loading ? "Đang phân tích..." : "Kiểm tra ngay"}
+        </button>
       </div>
 
       {error && (
@@ -196,7 +219,18 @@ export default function FakeBillPage() {
               <Loader2 className="w-7 h-7 animate-spin" style={{ color: "var(--r-accent)" }} />
               <div className="text-sm font-medium">Đang chạy giám định pháp y số 2 lớp...</div>
             </div>
-          ) : result ? (
+          ) : !result ? (
+            <div className="ribbon-panel p-10 flex flex-col items-center justify-center gap-4 text-[var(--r-ink-2)] min-h-[340px]">
+              <ScanSearch className="w-10 h-10 opacity-25" />
+              <div className="text-center space-y-1.5">
+                <div className="text-sm font-medium text-[var(--r-ink)]">Chưa có kết quả phân tích</div>
+                <div className="text-xs text-[var(--r-muted)] leading-relaxed">
+                  Chọn mẫu hoặc tải ảnh lên,<br />sau đó bấm{" "}
+                  <span className="font-semibold text-[var(--r-accent)]">Kiểm tra ngay</span> để bắt đầu giám định.
+                </div>
+              </div>
+            </div>
+          ) : (
             <>
               <div
                 className="ribbon-panel p-5 space-y-3 border-2"
@@ -333,7 +367,7 @@ export default function FakeBillPage() {
                 </div>
               )}
             </>
-          ) : null}
+          )}
         </div>
       </div>
 
