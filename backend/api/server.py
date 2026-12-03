@@ -12,6 +12,7 @@ import unicodedata
 from typing import Optional, List, Dict, Any
 
 from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
@@ -127,7 +128,8 @@ async def analyze_message(request: Request):
 
     active_key = api_key or os.environ.get("GEMINI_API_KEY", "").strip() or None
 
-    result = run_pipeline(
+    result = await run_in_threadpool(
+        run_pipeline,
         user_text=clean_text,
         api_key=active_key,
         image_bytes=image_bytes,
@@ -171,7 +173,8 @@ async def analyze_fake_bill(request: Request):
         file_path = SAMPLE_FILES[sample_type]
         if not os.path.exists(file_path):
             return JSONResponse({"detail": "Không tìm thấy tệp ảnh mẫu."}, status_code=404)
-        return JSONResponse(detector.analyze_bill(file_path))
+        result = await run_in_threadpool(detector.analyze_bill, file_path)
+        return JSONResponse(result)
 
     if image_file is None or not hasattr(image_file, "read"):
         return JSONResponse({"detail": "Vui lòng tải ảnh biên lai hoặc chọn mẫu demo."}, status_code=400)
@@ -184,7 +187,8 @@ async def analyze_fake_bill(request: Request):
         tmp_path = tmp.name
 
     try:
-        return JSONResponse(detector.analyze_bill(tmp_path))
+        result = await run_in_threadpool(detector.analyze_bill, tmp_path)
+        return JSONResponse(result)
     finally:
         if os.path.exists(tmp_path):
             try:

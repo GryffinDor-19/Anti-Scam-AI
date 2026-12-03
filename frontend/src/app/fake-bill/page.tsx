@@ -231,39 +231,68 @@ export default function FakeBillPage() {
               </div>
             </div>
           ) : (
+            (() => {
+              const riskScore =
+                result.risk_score ??
+                (result.is_fake
+                  ? result.confidence_score ?? 90
+                  : Math.max(5, 100 - (result.confidence_score ?? 90)));
+              const riskLevel =
+                result.risk_level ||
+                (riskScore >= 65
+                  ? "Nguy cơ cao"
+                  : riskScore >= 30
+                  ? "Cần lưu ý"
+                  : "An toàn");
+              const isHighRisk = result.is_fake || riskScore >= 65;
+              const isMediumRisk = !isHighRisk && riskScore >= 30;
+              const toneColor = isHighRisk
+                ? "var(--r-danger)"
+                : isMediumRisk
+                ? "var(--r-warn)"
+                : "var(--r-safe)";
+              const toneBg = isHighRisk
+                ? "var(--r-danger-soft)"
+                : isMediumRisk
+                ? "var(--r-warn-soft)"
+                : "var(--r-safe-soft)";
+
+              return (
             <>
               <div
                 className="ribbon-panel p-5 space-y-3 border-2"
                 style={{
-                  borderColor: result.is_fake ? "var(--r-danger)" : "var(--r-safe)",
+                  borderColor: toneColor,
                 }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    {result.is_fake ? (
-                      <ShieldAlert className="w-5 h-5" style={{ color: "var(--r-danger)" }} />
+                    {isHighRisk ? (
+                      <ShieldAlert className="w-5 h-5" style={{ color: toneColor }} />
+                    ) : isMediumRisk ? (
+                      <AlertTriangle className="w-5 h-5" style={{ color: toneColor }} />
                     ) : (
-                      <ShieldCheck className="w-5 h-5" style={{ color: "var(--r-safe)" }} />
+                      <ShieldCheck className="w-5 h-5" style={{ color: toneColor }} />
                     )}
                     <h2
                       className="text-base font-semibold"
-                      style={{ color: result.is_fake ? "var(--r-danger)" : "var(--r-safe)" }}
+                      style={{ color: toneColor }}
                     >
                       {result.is_fake
                         ? "Biên lai có dấu hiệu làm giả"
+                        : isMediumRisk
+                        ? "Biên lai cần kiểm tra kỹ"
                         : "Biên lai có vẻ hợp lệ"}
                     </h2>
                   </div>
                   <span
                     className="px-2.5 py-1 rounded-md text-xs font-mono font-semibold"
                     style={{
-                      backgroundColor: result.is_fake
-                        ? "var(--r-danger-soft)"
-                        : "var(--r-safe-soft)",
-                      color: result.is_fake ? "var(--r-danger)" : "var(--r-safe)",
+                      backgroundColor: toneBg,
+                      color: toneColor,
                     }}
                   >
-                    Độ tin cậy: {result.confidence_score ?? 85}%
+                    Mức độ rủi ro: {riskScore}/100 ({riskLevel})
                   </span>
                 </div>
 
@@ -367,6 +396,8 @@ export default function FakeBillPage() {
                 </div>
               )}
             </>
+              );
+            })()
           )}
         </div>
       </div>

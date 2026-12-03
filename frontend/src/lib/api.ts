@@ -25,7 +25,9 @@ export interface AnalyzeResult {
 
 export interface FakeBillResult {
   is_fake: boolean;
-  confidence_score: number;
+  risk_score?: number;
+  risk_level?: string;
+  confidence_score?: number;
   conclusion: string;
   forensic_notes?: string;
   model_used?: string;

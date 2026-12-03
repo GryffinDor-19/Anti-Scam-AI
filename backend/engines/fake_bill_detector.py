@@ -4,11 +4,15 @@ Tích hợp quét dấu vết nhị phân (C2PA/OpenAI), phân tích phổ màu/
 Phụ trách: Thành viên 2 (Mô hình Thị giác AI & Giám định)
 """
 
+import io
 import os
+import re
 import json
+import queue
 import time
+import threading
 from datetime import datetime
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Tuple
 from PIL import Image, ExifTags, ImageFilter, ImageStat
 
 try:
@@ -23,6 +27,27 @@ try:
     HAS_GENAI = True
 except ImportError:
     HAS_GENAI = False
+
+_CLIENT_LOCK = threading.Lock()
+_CACHED_VISION_CLIENT = None
+_CACHED_VISION_KEY: Optional[str] = None
+
+
+def _get_vision_client(api_key: str):
+    """Lấy hoặc khởi tạo Gemini Client dùng chung với timeout và tắt retry chồng chéo."""
+    global _CACHED_VISION_CLIENT, _CACHED_VISION_KEY
+    with _CLIENT_LOCK:
+        if _CACHED_VISION_CLIENT is not None and _CACHED_VISION_KEY == api_key:
+            return _CACHED_VISION_CLIENT
+        _CACHED_VISION_CLIENT = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=15000,
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
+        )
+        _CACHED_VISION_KEY = api_key
+        return _CACHED_VISION_CLIENT
 
 
 class FakeBillDetector:
@@ -122,6 +147,41 @@ class FakeBillDetector:
 
         return metadata
 
+    @staticmethod
+    def _normalize_risk_fields(result: Dict[str, Any]) -> Dict[str, Any]:
+        """Chuẩn hóa risk_score (0-100) và risk_level nhất quán với is_fake và suspicious_points."""
+        is_fake = bool(result.get("is_fake", False))
+        suspicious = result.get("suspicious_points") or []
+        raw_risk = result.get("risk_score")
+
+        if raw_risk is None:
+            conf = int(result.get("confidence_score", 90))
+            risk_score = conf if is_fake else max(5, 100 - conf)
+        else:
+            try:
+                risk_score = int(round(float(raw_risk)))
+            except (TypeError, ValueError):
+                risk_score = 85 if is_fake else 10
+
+        risk_score = max(0, min(100, risk_score))
+        if is_fake:
+            risk_score = max(risk_score, 70)
+        elif not suspicious:
+            risk_score = min(risk_score, 25)
+        else:
+            risk_score = max(30, min(risk_score, 60))
+
+        if risk_score >= 65:
+            risk_level = "Nguy cơ cao"
+        elif risk_score >= 30:
+            risk_level = "Cần lưu ý"
+        else:
+            risk_level = "An toàn"
+
+        result["risk_score"] = risk_score
+        result["risk_level"] = risk_level
+        return result
+
     def _heuristic_forensic_fallback(self, tech_meta: Dict[str, Any], img: Image.Image, reason: str = "") -> Dict[str, Any]:
         """Bộ phân tích pháp y số và heuristic dự phòng khi Gemini Vision API không khả dụng."""
         signatures = tech_meta.get("software_signatures", [])
@@ -132,6 +192,7 @@ class FakeBillDetector:
 
         is_fake = False
         confidence = 90
+        risk_score = 10
         suspicious_points = []
         layer_1 = []
         layer_2 = []
@@ -140,6 +201,7 @@ class FakeBillDetector:
         if signatures:
             is_fake = True
             confidence = 96
+            risk_score = 96
             sig_str = ", ".join(signatures)
             suspicious_points.append(f"Phát hiện dấu vết phần mềm/AI tạo sinh trong siêu dữ liệu file: {sig_str}")
             layer_1.append(f"❌ Dấu vết can thiệp đồ họa: File được xử lý qua {sig_str}, phông chữ và bố cục có nguy cơ cao bị làm giả.")
@@ -149,12 +211,16 @@ class FakeBillDetector:
         if warnings:
             is_fake = True
             confidence = max(confidence, 88)
+            risk_score = max(risk_score, 85)
             for w in warnings:
                 suspicious_points.append(w)
                 layer_1.append(f"⚠️ {w}")
 
         # 3. Kiểm tra độ nét/nén pixel
         if mean_edge > 5.0:
+            if not is_fake:
+                risk_score = max(risk_score, 35)
+                suspicious_points.append(f"Cường độ cạnh nét bất thường (Edge Intensity: {mean_edge}).")
             layer_2.append(f"⚠️ Cường độ cạnh nét bất thường (Edge Intensity: {mean_edge}): Dấu hiệu ảnh được AI tái tạo hoặc dùng bộ lọc tăng nét đè lên.")
         elif mean_edge > 0:
             layer_2.append(f"✅ Cường độ viền nét tự nhiên (Edge Intensity: {mean_edge}).")
@@ -167,7 +233,7 @@ class FakeBillDetector:
         else:
             conclusion = "Biên lai có dấu hiệu can thiệp/làm giả rõ ràng! Tuyệt đối KHÔNG giao hàng, gửi mã thẻ hoặc chuyển tiền hoàn lại khi tiền chưa thực sự về tài khoản ngân hàng của bạn."
 
-        return {
+        return self._normalize_risk_fields({
             "success": True,
             "transaction_info": {
                 "bank": "Ngân hàng nhận diện qua ảnh",
@@ -180,31 +246,88 @@ class FakeBillDetector:
             "layer_2_pixel_forensics": layer_2,
             "forensic_notes": f"Phân tích pháp y số dựa trên siêu dữ liệu tệp, chữ ký nhị phân và cường độ điểm ảnh ({'Ảnh có dấu vết chỉnh sửa' if is_fake else 'Ảnh tự nhiên'}).",
             "is_fake": is_fake,
+            "risk_score": risk_score,
             "confidence_score": confidence,
             "suspicious_points": suspicious_points,
             "conclusion": conclusion,
             "model_used": "Pháp y Số & Heuristic (Cục bộ)",
             "technical_metadata": tech_meta,
             "gemini_notice": reason
+        })
+
+    def _prepare_ai_image_bytes(self, img: Image.Image, max_dim: int = 1920, quality: int = 88) -> bytes:
+        """Chuẩn hóa ảnh sang JPEG bytes (giữ chi tiết chữ/logo, giảm dung lượng & an toàn đa luồng)."""
+        if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+            rgba = img.convert("RGBA")
+            rgb = Image.new("RGB", rgba.size, (255, 255, 255))
+            rgb.paste(rgba, mask=rgba.split()[3])
+        elif img.mode != "RGB":
+            rgb = img.convert("RGB")
+        else:
+            rgb = img
+
+        if max(rgb.size) > max_dim:
+            rgb = rgb.copy()
+            rgb.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+
+        buf = io.BytesIO()
+        rgb.save(buf, format="JPEG", quality=quality, optimize=True)
+        return buf.getvalue()
+
+    def _call_vision_model(
+        self,
+        client,
+        model_name: str,
+        thinking_budget: Optional[int],
+        prompt: str,
+        ai_image_bytes: bytes,
+    ) -> Dict[str, Any]:
+        """Gọi một model Gemini Vision với ảnh bytes đã tối ưu và trả về JSON đã parse."""
+        cfg_kwargs: Dict[str, Any] = {
+            "response_mime_type": "application/json",
+            "temperature": 0.1,
+            "max_output_tokens": 1400,
         }
+        if thinking_budget is not None:
+            cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=thinking_budget)
+
+        image_part = types.Part.from_bytes(data=ai_image_bytes, mime_type="image/jpeg")
+        response = client.models.generate_content(
+            model=model_name,
+            contents=[prompt, image_part],
+            config=types.GenerateContentConfig(**cfg_kwargs),
+        )
+        raw_text = (response.text or "").strip()
+        if not raw_text:
+            raise ValueError(f"{model_name} trả về phản hồi rỗng")
+        if raw_text.startswith("```"):
+            json_match = re.search(r"\{.*\}", raw_text, re.DOTALL)
+            if json_match:
+                raw_text = json_match.group(0)
+        result = json.loads(raw_text)
+        if not isinstance(result, dict) or "is_fake" not in result:
+            raise ValueError(f"{model_name} trả về JSON thiếu trường is_fake")
+        result["model_used"] = model_name
+        return result
 
     def analyze_bill(self, image_path: str) -> Dict[str, Any]:
-        """Giám định biên lai bằng ảnh gốc nguyên độ phân giải kết hợp dữ liệu pháp y số"""
+        """Giám định biên lai bằng pháp y số trên ảnh gốc kết hợp đua song song Gemini Vision"""
         if not os.path.exists(image_path):
             return {"success": False, "error": "Không tìm thấy file ảnh tại đường dẫn này."}
 
         try:
-            img = Image.open(image_path)
-            tech_meta = self._extract_image_metadata(img, image_path)
+            with Image.open(image_path) as img:
+                tech_meta = self._extract_image_metadata(img, image_path)
+                ai_image_bytes = self._prepare_ai_image_bytes(img)
         except Exception as e:
             return {"success": False, "error": f"File ảnh bị lỗi hoặc không đọc được: {str(e)}"}
 
         if not HAS_GENAI:
-            return self._heuristic_forensic_fallback(tech_meta, img, "Chưa cài đặt thư viện google-genai.")
+            return self._heuristic_forensic_fallback(tech_meta, None, "Chưa cài đặt thư viện google-genai.")
 
         active_key = (self.api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
         if not active_key or "YOUR_API_KEY" in active_key:
-            return self._heuristic_forensic_fallback(tech_meta, img, "Thiếu GEMINI_API_KEY hợp lệ.")
+            return self._heuristic_forensic_fallback(tech_meta, None, "Thiếu GEMINI_API_KEY hợp lệ.")
 
         meta_summary = json.dumps(tech_meta, ensure_ascii=False, indent=2)
         current_date = datetime.now().strftime("%d/%m/%Y")
@@ -246,68 +369,64 @@ class FakeBillDetector:
             ],
             "forensic_notes": "Nhận xét khách quan về: (1) Metadata/chữ ký file và tỷ lệ khung hình, (2) Sự thẳng hàng và đồng nhất font của số tiền/chữ tiếng Việt, (3) Độ liền mạch của nền và logo, (4) Tính hợp lệ của ngày giao dịch so với {current_date}",
             "is_fake": <true CHỈ KHI có bằng chứng chỉnh sửa/AI/sai lệch rõ ràng ở mục 2, false nếu biên lai hợp lệ>,
-            "confidence_score": <số nguyên 0-100 thể hiện ĐỘ TIN CẬY CỦA KẾT LUẬN: 85-98 nếu khẳng định chắc chắn (dù là thật hay giả), 50-70 nếu còn nghi vấn/chưa đủ bằng chứng rõ ràng>,
+            "risk_score": <số nguyên 0-100 đánh giá MỨC ĐỘ RỦI RO CỦA BIÊN LAI: 0-20 nếu biên lai hợp lệ/an toàn, 30-60 nếu còn điểm nghi vấn chưa rõ ràng, 75-98 nếu là bill giả/có dấu vết chỉnh sửa/AI>,
+            "confidence_score": <số nguyên 0-100 thể hiện độ chắc chắn của kết luận>,
             "suspicious_points": ["Liệt kê các bằng chứng bất thường cụ thể; để mảng rỗng [] nếu là bill thật"],
             "conclusion": "<Kết luận rõ ràng và khuyến nghị luôn đối chiếu biến động số dư thực tế trong tài khoản>"
         }}
         """
 
-        client = genai.Client(api_key=active_key)
-        # Ưu tiên các model thị giác mạnh nhất để soi chi tiết vi mô trên logo
-        model_list = [
-            "gemini-3.8-flash",        # Ưu tiên 1: Thị giác mạnh nhất
-            "gemini-3.7-flash",        # Ưu tiên 2: Bản ổn định cùng thế hệ
-            "gemini-3.6-flash",        # Ưu tiên 3: Ít người gọi đồng thời hơn 3.7 và 3.8
-            "gemini-3.5-flash",        # Ưu tiên 4: Bản tiêu chuẩn đời trước
-            "gemini-3.1-pro-preview",  # Ưu tiên 5: Bản Pro
-            "gemini-3.5-flash-lite",   # Ưu tiên 6: Bản nhẹ, dự phòng
-        ]
-        errors = []
+        client = _get_vision_client(active_key)
+        # Đua song song nhiều model Vision trên daemon threads để tránh nghẽn 503 và thoát tức thì khi có kết quả
+        race_specs: Tuple[Tuple[str, Optional[int]], ...] = (
+            ("gemini-3.8-flash", 0),
+            ("gemini-3.7-flash", 0),
+            ("gemini-3.5-flash", 0),
+            ("gemini-3.5-flash-lite", None),
+        )
+        result_queue: queue.Queue = queue.Queue()
 
-        for model_name in model_list:
-            for attempt in range(2 if model_name in ("gemini-3.8-flash", "gemini-3.7-flash") else 1):
-                try:
-                    # Gửi trực tiếp img nguyên bản (không thu nhỏ) để giữ nguyên chi tiết vi mô của logo
-                    response = client.models.generate_content(
-                        model=model_name,
-                        contents=[prompt, img],
-                        config=types.GenerateContentConfig(
-                            response_mime_type="application/json",
-                            temperature=0.1,
-                        )
-                    )
-                    raw_text = response.text.strip()
-                    if raw_text.startswith("```json"):
-                        raw_text = raw_text[7:]
-                    if raw_text.startswith("```"):
-                        raw_text = raw_text[3:]
-                    if raw_text.endswith("```"):
-                        raw_text = raw_text[:-3]
-                    result = json.loads(raw_text.strip())
-                    result["model_used"] = model_name
-                    result["technical_metadata"] = tech_meta
-                    # Đảm bảo có các trường cần thiết
-                    if "transaction_info" not in result:
-                        result["transaction_info"] = {
-                            "bank": "Ngân hàng nhận diện qua ảnh",
-                            "recipient": "Xem trực tiếp trên ảnh biên lai",
-                            "account_number": "Xem trực tiếp trên ảnh biên lai",
-                            "amount": "Đối chiếu trên ảnh",
-                            "transaction_time": "Đối chiếu trên ảnh"
-                        }
-                    return result
-                except Exception as e:
-                    err_msg = str(e)
-                    errors.append(f"{model_name}: {err_msg}")
-                    if ("503" in err_msg or "UNAVAILABLE" in err_msg) and attempt == 0:
-                        time.sleep(2)
-                        continue
-                    break
+        def _worker(m_name: str, tb: Optional[int]) -> None:
+            try:
+                res = self._call_vision_model(client, m_name, tb, prompt, ai_image_bytes)
+                result_queue.put(("ok", m_name, res))
+            except Exception as exc:
+                result_queue.put(("err", m_name, str(exc)))
+
+        for model_name, tb in race_specs:
+            threading.Thread(target=_worker, args=(model_name, tb), daemon=True).start()
+
+        errors = []
+        deadline = time.monotonic() + 18.0
+        for _ in range(len(race_specs)):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                errors.append("Quá thời gian chờ 18 giây.")
+                break
+            try:
+                status, model_name, payload = result_queue.get(timeout=remaining)
+            except queue.Empty:
+                errors.append("Quá thời gian chờ 18 giây.")
+                break
+
+            if status == "ok":
+                result = self._normalize_risk_fields(payload)
+                result["technical_metadata"] = tech_meta
+                if "transaction_info" not in result:
+                    result["transaction_info"] = {
+                        "bank": "Ngân hàng nhận diện qua ảnh",
+                        "recipient": "Xem trực tiếp trên ảnh biên lai",
+                        "account_number": "Xem trực tiếp trên ảnh biên lai",
+                        "amount": "Đối chiếu trên ảnh",
+                        "transaction_time": "Đối chiếu trên ảnh",
+                    }
+                return result
+            errors.append(f"{model_name}: {payload}")
 
         # Nếu các model Gemini đều lỗi (ví dụ không có mạng hoặc quota), chuyển sang bộ heuristic nội bộ
         return self._heuristic_forensic_fallback(
             tech_meta,
-            img,
+            None,
             f"Gemini API không phản hồi ({'; '.join(errors[:2])}), tự động kích hoạt bộ giám định pháp y số nội bộ."
         )
 
