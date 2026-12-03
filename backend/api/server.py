@@ -111,7 +111,17 @@ async def analyze_message(request: Request):
     form = await request.form()
     clean_text = str(form.get("text") or "").strip()
     api_key = str(form.get("api_key") or "").strip()
+    raw_history = str(form.get("history") or "").strip()  # Nhận chuỗi JSON lịch sử hội thoại
     image_file = form.get("image")
+
+    history_list: List[Dict[str, str]] = []
+    if raw_history:
+        try:
+            parsed = json.loads(raw_history)
+            if isinstance(parsed, list):
+                history_list = parsed
+        except Exception:
+            history_list = []
 
     image_bytes: Optional[bytes] = None
     image_mime = "image/jpeg"
@@ -134,6 +144,7 @@ async def analyze_message(request: Request):
         api_key=active_key,
         image_bytes=image_bytes,
         image_mime=image_mime,
+        history=history_list,  # Truyền lịch sử xuống pipeline
     )
 
     url_info = extract_and_analyze_urls(clean_text) if clean_text else {"urls": [], "domains": [], "warnings": []}
@@ -144,7 +155,6 @@ async def analyze_message(request: Request):
         "url_analysis": url_info,
         "matched_article": matched_article,
     })
-
 
 # =============================================================================
 # 3. SOI BILL CHUYỂN KHOẢN GIẢ (FORENSIC VISION LAB)

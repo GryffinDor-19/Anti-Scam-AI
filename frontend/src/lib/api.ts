@@ -156,25 +156,35 @@ export async function fetchHealth(): Promise<{ status: string; has_env_gemini_ke
   return res.json();
 }
 
-export async function analyzeMessageApi(params: {
-  text: string;
-  apiKey?: string;
-  image?: File | null;
-}): Promise<AnalyzeResult> {
-  const form = new FormData();
-  form.append("text", params.text);
-  if (params.apiKey) form.append("api_key", params.apiKey);
-  if (params.image) form.append("image", params.image);
+export interface ChatHistoryItem {
+  role: "user" | "assistant";
+  content: string;
+}
 
-  const res = await fetch(`${API_BASE}/api/analyze`, {
-    method: "POST",
-    body: form,
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: "Lỗi phân tích tin nhắn" }));
-    throw new Error(err.detail || "Lỗi phân tích tin nhắn");
+export async function analyzeMessageApi(params: {
+  text: string;  // Nội dung tin nhắn hoặc đường link cần kiểm tra
+  apiKey?: string;  // Khóa API (tùy chọn)
+  image?: File | null;  // Ảnh đính kèm (tùy chọn)
+  history?: ChatHistoryItem[];  // Lịch sử đoạn chat trước đó trong cùng phiên
+}): Promise<AnalyzeResult> {
+  const formData = new FormData();  // Khởi tạo dữ liệu form gửi lên server
+  formData.append("text", params.text);  // Đính kèm nội dung văn bản mới nhất
+  if (params.apiKey) formData.append("api_key", params.apiKey);  // Đính kèm API Key nếu có
+  if (params.image) formData.append("image", params.image);  // Đính kèm file ảnh nếu có
+  if (params.history && params.history.length > 0) {  // Nếu đã có lịch sử hội thoại trước đó
+    formData.append("history", JSON.stringify(params.history));  // Chuyển mảng lịch sử sang JSON để gửi kèm
   }
-  return res.json();
+
+  const res = await fetch(`${API_BASE}/api/analyze`, {  // Gọi đúng biến API_BASE đã khai báo ở đầu file
+    method: "POST",  // Sử dụng phương thức POST
+    body: formData,  // Gửi toàn bộ dữ liệu form lên Backend
+  });
+
+  if (!res.ok) {  // Kiểm tra nếu server trả về mã lỗi
+    const err = await res.json().catch(() => ({}));  // Đọc chi tiết lỗi từ phản hồi JSON
+    throw new Error(err.detail || "Lỗi kết nối máy chủ phân tích.");  // Ném thông báo lỗi ra giao diện
+  }
+  return res.json();  // Trả về kết quả phân tích 6 trường chuẩn
 }
 
 export async function analyzeFakeBillApi(params: {

@@ -547,5 +547,28 @@
             "nhận",
             "điện"
         ]
+    },
+    {
+        "id": 38,
+        "title": "✅ Mẫu an toàn: Trang web chính thức",
+        "source": "Hệ thống tự học toàn diện (Omni-Learn)",
+        "url": "https://www.youtube.com/",
+        "category_name": "Trang web chính thức",
+        "summary": "Đây là địa chỉ đường dẫn chính thức của nền tảng xem video YouTube, một dịch vụ rất phổ biến và quen thuộc của Google. Đường dẫn này an toàn và không có bất kỳ dấu hiệu lừa đảo nào.",
+        "keywords": [
+            "www.youtube.com",
+            "https://www.youtube.com/"
+        ]
+    },
+    {
+        "id": 39,
+        "title": "✅ Mẫu an toàn: Giao tiếp sinh hoạt thông thường",
+        "source": "Hệ thống tự học toàn diện (Omni-Learn)",
+        "url": "",
+        "category_name": "Giao tiếp sinh hoạt thông thường",
+        "summary": "Không phát hiện dấu hiệu lừa đảo, đe dọa hay bẫy tài chính. Tin nhắn thuộc giao tiếp sinh hoạt thường ngày.",
+        "keywords": [
+            "người"
+        ]
     }
 ]

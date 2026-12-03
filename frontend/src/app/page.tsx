@@ -258,21 +258,33 @@ export default function ChatCheckPage() {
     setLoading(true);
 
     try {
-      const result = await analyzeMessageApi({
-        text: textToSend,
-        apiKey: geminiApiKey,
-        image: fileToSend,
+      // Lấy tối đa 6 tin nhắn hợp lệ gần nhất trong đoạn chat hiện tại làm ngữ cảnh
+      const recentHistory = chatMessages
+        .filter((m) => !m.error && m.content)
+        .slice(-6)
+        .map((m) => ({
+          role: m.role,
+          content: m.result
+            ? `${m.content} (AI đã đánh giá: ${m.result.threat_level} - ${m.result.detected_tactic})`
+            : m.content,
+        }));
+
+      const result = await analyzeMessageApi({  // Gửi tin nhắn kèm lịch sử hội thoại lên Backend
+        text: textToSend,  // Nội dung tin nhắn mới nhất
+        apiKey: geminiApiKey,  // Khóa API (nếu có)
+        image: fileToSend,  // Ảnh đính kèm (nếu có)
+        history: recentHistory,  // Truyền lịch sử hội thoại vào API
       });
 
-      const assistantMsg: ChatMessage = {
-        id: `a-${Date.now()}`,
-        role: "assistant",
-        content: result.explanation,
-        result,
-        timestamp: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+      const assistantMsg: ChatMessage = {  // Đóng gói kết quả AI trả về thành một tin nhắn trong khung chat
+        id: `a-${Date.now()}`,  // Tạo mã định danh duy nhất cho tin nhắn phản hồi
+        role: "assistant",  // Đánh dấu vai trò là trợ lý AI
+        content: result.explanation,  // Lấy nội dung giải thích chính của AI
+        result,  // Lưu toàn bộ dữ liệu 6 trường kết quả để hiển thị thẻ cảnh báo
+        timestamp: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),  // Ghi lại giờ phút phản hồi
       };
 
-      setChatMessages((prev) => [...prev, assistantMsg]);
+      setChatMessages((prev) => [...prev, assistantMsg]);  // Thêm phản hồi của AI vào danh sách hiển thị trên màn hình
       setTimeout(() => {
         latestResponseRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 80);

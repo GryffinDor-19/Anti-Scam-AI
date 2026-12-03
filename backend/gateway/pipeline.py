@@ -81,41 +81,54 @@ class AntiScamPipeline:  # Lớp điều phối chính của hệ thống (hỗ 
 
     def execute(
         self,
-        user_text: str = "",  # Nội dung chữ/link (cho phép rỗng nếu người dùng chỉ gửi ảnh)
-        api_key: Optional[str] = None,  # Khóa API Gemini
-        image_bytes: Optional[bytes] = None,  # Dữ liệu ảnh tải lên từ giao diện (nếu có)
-        image_mime: str = "image/jpeg"  # Định dạng ảnh (mặc định image/jpeg)
-    ) -> Dict[str, Any]:  # Hàm thực thi chuỗi phân tích
-        clean_text = (user_text or "").strip()  # Làm sạch khoảng trắng thừa và chống lỗi None
-        if not clean_text and not image_bytes:  # Chỉ báo rỗng khi KHÔNG có cả chữ lẫn ảnh
-            return format_scam_response({  # Trả về phản hồi an toàn mặc định
-                "risk_score": 0,  # Điểm rủi ro bằng 0
-                "threat_level": "An toàn",  # Mức độ an toàn
-                "detected_tactic": "Không có nội dung",  # Nhóm thủ đoạn trống
-                "explanation": "Vui lòng nhập tin nhắn, đường link hoặc tải ảnh cần kiểm tra.",  # Thông báo nhắc nhập liệu
-                "psychological_traps": ["Không phát hiện dấu hiệu thao túng tâm lý"],  # Không có bẫy tâm lý
-                "action_recommendations": ["Nhập nội dung hoặc tải ảnh nghi vấn để thẩm định."]  # Khuyến nghị hành động
+        user_text: str = "",
+        api_key: Optional[str] = None,
+        image_bytes: Optional[bytes] = None,
+        image_mime: str = "image/jpeg",
+        history: Optional[list] = None,  # Thêm tham số lịch sử hội thoại
+    ) -> Dict[str, Any]:
+        clean_text = (user_text or "").strip()
+        if not clean_text and not image_bytes:
+            return format_scam_response({
+                "risk_score": 0,
+                "threat_level": "An toàn",
+                "detected_tactic": "Không có nội dung",
+                "explanation": "Vui lòng nhập tin nhắn, đường link hoặc tải ảnh cần kiểm tra.",
+                "psychological_traps": ["Không phát hiện dấu hiệu thao túng tâm lý"],
+                "action_recommendations": ["Nhập nội dung hoặc tải ảnh nghi vấn để thẩm định."]
             })
 
         # BƯỚC 1: QUÉT & PHÂN TÍCH CẤU TRÚC LINK
-        url_info = extract_and_analyze_urls(clean_text) if clean_text else {"urls": [], "domains": [], "warnings": []}  # Tách link nếu có văn bản
+        url_info = extract_and_analyze_urls(clean_text) if clean_text else {"urls": [], "domains": [], "warnings": []}
 
         # BƯỚC 2: ĐỐI SOÁT BÀI BÁO CHÍNH THỐNG (RAG Retriever)
-        matched_article = find_matching_article(clean_text) if clean_text else None  # Tìm bài báo cảnh báo khớp trong kho RAG
+        matched_article = find_matching_article(clean_text) if clean_text else None
 
-        # MỚM CẢNH BÁO LINK CHO GEMINI
-        enriched_text = clean_text  # Tạo bản sao nội dung để gửi sang Gemini
-        if url_info["warnings"]:  # Nếu phát hiện link có đuôi lạ, rút gọn hoặc thiếu HTTPS
-            hint = " | ".join(url_info["warnings"])  # Nối các cảnh báo thành một chuỗi ngắn gọn
-            enriched_text = f"{clean_text}\n[Cảnh báo kỹ thuật từ hệ thống: {hint}]"  # Đính kèm cảnh báo vào cuối tin nhắn
+        # GHÉP BỐI CẢNH ĐOẠN CHAT TRƯỚC ĐÓ (NẾU NGƯỜI DÙNG ĐANG TRẢ LỜI BỔ SUNG)
+        enriched_text = clean_text
+        if history and len(history) > 0:
+            history_lines = []
+            for h in history[-4:]:  # Lấy 4 lượt gần nhất cho gọn
+                role_label = "Người dùng gửi trước đó" if h.get("role") == "user" else "Trợ lý đã phân tích"
+                history_lines.append(f"- {role_label}: {h.get('content', '')}")
+            context_block = "\n".join(history_lines)
+            enriched_text = (
+                f"[Bối cảnh đoạn hội thoại trước đó trong cùng phiên kiểm tra:\n{context_block}]\n"
+                f"Phản hồi/thông tin bổ sung mới nhất của người dùng: \"{clean_text}\"\n"
+                f"(Hãy kết hợp bối cảnh trên với thông tin bổ sung mới nhất này để thẩm định lại mức độ rủi ro cho sát thực tế, tránh đánh giá rời rạc)."
+            )
 
-        # BƯỚC 3: PHÂN TÍCH NGỮ NGHĨA, LINK & HÌNH ẢNH (GEMINI)
-        ai_result = analyze_scam_content(  # Gọi thẳng Gemini AI phân tích chuyên sâu
-            user_text=enriched_text,  # Truyền nội dung đã đính kèm cảnh báo link
-            rag_article=matched_article,  # Truyền bài báo RAG đối chiếu (nếu có)
-            api_key=api_key,  # Truyền khóa API Gemini
-            image_bytes=image_bytes,  # Truyền dữ liệu ảnh (nếu có)
-            image_mime=image_mime  # Truyền định dạng ảnh
+        if url_info["warnings"]:
+            hint = " | ".join(url_info["warnings"])
+            enriched_text = f"{enriched_text}\n[Cảnh báo kỹ thuật từ hệ thống: {hint}]"
+
+        # BƯỚC 3: PHÂN TÍCH NGỮ NGHĨA, LINK & HÌNH ẢNH
+        ai_result = analyze_scam_content(
+            user_text=enriched_text,
+            rag_article=matched_article,
+            api_key=api_key,
+            image_bytes=image_bytes,
+            image_mime=image_mime
         )
 
         # BƯỚC 4: ĐÓNG GÓI CHUẨN HÓA 6 TRƯỜNG DỮ LIỆU
@@ -125,7 +138,13 @@ class AntiScamPipeline:  # Lớp điều phối chính của hệ thống (hỗ 
         risk_score = final_response.get("risk_score", 0)  # Lấy điểm rủi ro AI vừa chấm
         tactic = final_response.get("detected_tactic", "")  # Lấy tên thủ đoạn AI vừa trả về
         error_tactics = ("Lỗi kết nối AI", "Hệ thống AI đang bận")  # Các nhãn lỗi không được phép lưu vào kho tri thức
-        is_valid_to_learn = bool(clean_text) and (tactic not in error_tactics) and (risk_score <= 15 or risk_score >= 75)  # Chỉ học khi có văn bản, AI không lỗi và kết quả rõ ràng
+        # Chỉ học khi có văn bản, không phải câu trả lời nối tiếp rời rạc, AI không lỗi và kết quả rõ ràng
+        is_valid_to_learn = (
+            bool(clean_text)
+            and not (history and len(history) > 0)
+            and (tactic not in error_tactics)
+            and (risk_score <= 15 or risk_score >= 75)
+        )
 
         if not matched_article and is_valid_to_learn:  # Chỉ lưu học mới khi kho RAG chưa có và mẫu đủ độ tin cậy
             try:  # Bọc try-except để lỗi ghi file không làm sập giao diện web
@@ -177,15 +196,17 @@ pipeline_instance = AntiScamPipeline()  # Khởi tạo sẵn 1 thực thể Pipe
 
 
 def run_pipeline(
-    user_text: str = "",  # Nội dung văn bản hoặc link
-    api_key: Optional[str] = None,  # Khóa API Gemini
-    image_bytes: Optional[bytes] = None,  # Dữ liệu ảnh tải lên (nếu có)
-    image_mime: str = "image/jpeg"  # Định dạng ảnh
-) -> Dict[str, Any]:  # Hàm tiện ích gọi nhanh từ bên ngoài
+    user_text: str = "",
+    api_key: Optional[str] = None,
+    image_bytes: Optional[bytes] = None,
+    image_mime: str = "image/jpeg",
+    history: Optional[list] = None,  # Thêm tham số history
+) -> Dict[str, Any]:
     """Hàm tiện ích gọi nhanh pipeline"""
-    return pipeline_instance.execute(  # Thực thi phân tích và trả kết quả
-        user_text=user_text,  # Truyền nội dung chữ/link
-        api_key=api_key,  # Truyền API Key
-        image_bytes=image_bytes,  # Truyền dữ liệu ảnh
-        image_mime=image_mime  # Truyền định dạng ảnh
+    return pipeline_instance.execute(
+        user_text=user_text,
+        api_key=api_key,
+        image_bytes=image_bytes,
+        image_mime=image_mime,
+        history=history,
     )
