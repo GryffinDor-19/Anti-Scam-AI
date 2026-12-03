@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tài Liệu Thuyết Trình & Kịch Bản Demo — Lá Chắn Số (AntiScam AI)</title>
+  <style>
+    :root {
+      --bg: #f4f3ef;
+      --card: #ffffff;
+      --ink: #18181b;
+      --ink-2: #3f3f46;
+      --muted: #64748b;
+      --accent: #c2410c;
+      --accent-soft: #fff7ed;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --green: #15803d;
+      --green-soft: #f0fdf4;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --rule: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 28px 16px 64px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .deck {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      padding: 14px 20px;
+    }
+
+    .toolbar-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: #0f172a;
+    }
+
+    .toolbar-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { background: #27272a; }
+
+    .slide {
+      background: var(--card);
+      border: 1px solid var(--rule);
+      border-radius: 16px;
+      padding: 32px 38px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    .slide-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .slide-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #fed7aa;
+    }
+
+    .slide-tag.blue { background: var(--blue-soft); color: var(--blue); border-color: #bfdbfe; }
+    .slide-tag.green { background: var(--green-soft); color: var(--green); border-color: #bbf7d0; }
+    .slide-tag.purple { background: var(--purple-soft); color: var(--purple); border-color: #ddd6fe; }
+
+    .time-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px solid var(--rule);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 27px;
+      line-height: 1.25;
+      color: #0f172a;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 21px;
+      line-height: 1.3;
+      color: #0f172a;
+      border-bottom: 2px solid var(--rule);
+      padding-bottom: 10px;
+    }
+
+    h3 {
+      margin: 16px 0 8px;
+      font-size: 15.5px;
+      color: #0f172a;
+    }
+
+    p { margin: 6px 0 10px; color: var(--ink-2); }
+    ul, ol { margin: 6px 0 12px; padding-left: 22px; color: var(--ink-2); }
+    li { margin-bottom: 6px; }
+
+    code {
+      font-family: Consolas, 'Cascadia Code', monospace;
+      font-size: 13px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 12px 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 12px 0;
+    }
+
+    .box {
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      padding: 16px 18px;
+      background: #fcfcfd;
+    }
+
+    .box h4 {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      color: #0f172a;
+    }
+
+    .script-box {
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 0 10px 10px 0;
+      font-size: 14px;
+      color: #7c2d12;
+    }
+
+    .demo-step {
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      background: #ffffff;
+    }
+
+    .demo-step .step-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .demo-step .step-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: #0f172a;
+    }
+
+    .demo-step .step-route {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .rag-flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+
+    .rag-node {
+      border: 1px solid #ddd6fe;
+      background: var(--purple-soft);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .rag-node .rn-step {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--purple);
+      margin-bottom: 4px;
+    }
+
+    .rag-node .rn-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .rag-node .rn-desc {
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.4;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 13.8px;
+    }
+
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 9px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    tr:nth-child(even) td { background: #fafafa; }
+
+    .diagram-box {
+      margin: 14px 0;
+      padding: 14px;
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      background: #fcfcfd;
+      text-align: center;
+    }
+
+    .diagram-box img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+    }
+
+    .qr-customizer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+
+    .qr-customizer input {
+      flex: 1;
+      min-width: 220px;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .qr-customizer button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin: 14px 0 18px;
+    }
+
+    .qr-card {
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qr-card img {
+      width: 146px;
+      height: 146px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      padding: 4px;
+    }
+
+    .qr-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .qr-url {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    @media (max-width: 780px) {
+      .slide { padding: 22px 18px; }
+      .grid-2, .grid-3, .rag-flow, .qr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 520px) {
+      .grid-2, .grid-3, .rag-flow, .qr-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; font-size: 13px; }
+      .no-print { display: none !important; }
+      .slide {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        page-break-after: always;
+        break-inside: avoid;
+        margin-bottom: 12px;
+      }
+      .slide:last-child { page-break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <div class="toolbar no-print">
+      <div>
+        <div class="toolbar-title">Tài liệu Thuyết trình &amp; Kịch bản Demo Trực tiếp — Lá Chắn Số (AntiScam AI)</div>
+        <div class="toolbar-sub">8 Slide cô đọng (~8–10 phút): Kiến trúc Backend/Frontend • Cơ chế RAG • Ưu điểm Tác vụ Kiểm thử • Lợi ích • QR Quét nhanh</div>
+      </div>
+      <button class="btn-primary" onclick="window.print()">In / Xuất PDF từng Slide</button>
+    </div>
+
+    <!-- SLIDE 1 -->
+    <section class="slide">
+      <div class="slide-head">
+        <span class="slide-tag">Slide 1 / 8 — Mở đầu &amp; Kiến trúc</span>
+        <span class="time-badge">~1 phút</span>
+      </div>
+      <h1>Lá Chắn Số (AntiScam AI) — Kiến Trúc Backend &amp; Frontend</h1>
+      <p>Hệ thống trợ lý phòng chống lừa đảo trực tuyến đa phương thức được xây dựng theo kiến trúc <strong>Client–Server tách biệt 3 tầng</strong>:</p>
+      <div class="grid-3">
+        <div class="box">
+          <h4>1. Frontend (Cổng 3000)</h4>
+          <p style="margin:0;"><strong>Next.js 15 + React 19 + TypeScript + Tailwind v4</strong>. Giao diện mượt, không tải lại trang, tối ưu cả Desktop &amp; Mobile.</p>
+        </div>
+        <div class="box">
+          <h4>2. API Gateway (Cổng 8000)</h4>
+          <p style="margin:0;"><strong>Starlette + Uvicorn ASGI</strong> (<code>backend/api/server.py</code>) cung cấp <strong>8 REST API</strong> chuẩn JSON/Multipart.</p>
+        </div>
+        <div class="box">
+          <h4>3. AI Core (Python)</h4>
+          <p style="margin:0;">Pipeline <strong>URL → RAG → Gemini Racing → Fallback</strong> + <strong>Pháp y số ảnh 2 lớp</strong> + <strong>Đấu trường 15 kịch bản</strong>.</p>
+        </div>
+      </div>
+      <div class="diagram-box">
+        <img src="./so_do_tuong_tac_tinh_gian.png" alt="Sơ đồ luồng tương tác hệ thống Lá Chắn Số" />
+      </div>
+      <div class="script-box">
+        <strong>Gợi ý lời nói:</strong> "Thay vì giao diện đơn khối như Streamlit ban đầu, nhóm đã tách hẳn ứng dụng thành Frontend Next.js 15 và Backend REST API Starlette/Uvicorn. Nhờ đó giao diện phản hồi tức thì, còn lõi AI Python phía sau có thể chạy đa luồng, dễ kiểm thử và mở rộng."
+      </div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide">
+      <div class="slide-head">
+        <span class="slide-tag blue">Slide 2 / 8 — Backend &amp; AI Core</span>
+        <span class="time-badge">~1.5 phút</span>
+      </div>
+      <h2>Chức Năng Tầng Backend &amp; Cơ Chế Xử Lý AI</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h4>Cổng 8 REST API (<code>backend/api/server.py</code>)</h4>
+          <ul style="margin-bottom:0;">
+            <li><code>/api/health</code> — Kiểm tra máy chủ &amp; trạng thái API key.</li>
+            <li><code>/api/analyze</code> — Thẩm định tin nhắn, link lạ, ảnh chụp.</li>
+            <li><code>/api/fake-bill/analyze</code> &amp; <code>/sample/{type}</code> — Soi bill 2 lớp.</li>
+            <li><code>/api/game/scenarios</code> &amp; <code>/evaluate</code> — Trọng tài AI 15 kịch bản.</li>
+            <li><code>/api/library</code> &amp; <code>/api/emergency</code> — Kho cảnh báo &amp; Cấp cứu 15 phút.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h4>Lõi xử lý tốc độ &amp; chống sập</h4>
+          <ul style="margin-bottom:0;">
+            <li><strong>Quét URL kỹ thuật:</strong> Bắt đuôi miền lạ (<code>.xyz</code>, <code>.top</code>), link rút gọn, thiếu HTTPS.</li>
+            <li><strong>Model Racing đa luồng:</strong> Chạy song song 3 model Gemini qua <code>ThreadPoolExecutor</code>, lấy kết quả nhanh nhất.</li>
+            <li><strong>Fallback ngoại tuyến:</strong> <code>Dynamic Scorer</code> hỗ trợ tiếng Việt không dấu/teencode khi mất mạng hoặc hết quota.</li>
+            <li><strong>Soi bill 2 lớp:</strong> EXIF/C2PA/Pixel (<code>FIND_EDGES</code> + HSV) kết hợp <strong>Singleton Vision Client (timeout 15s)</strong>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="script-box">
+        <strong>Gợi ý lời nói:</strong> "Điểm mạnh ở Backend là không phụ thuộc vào một lời gọi AI duy nhất: tin nhắn đua 3 model Gemini song song để giảm độ trễ, soi bill dùng Singleton Client có timeout 15 giây, và khi mất mạng hệ thống tự chuyển sang bộ chấm điểm cục bộ để không bao giờ bị gián đoạn."
+      </div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide">
+      <div class="slide-head">
+        <span class="slide-tag purple">Slide 3 / 8 — Cơ chế RAG</span>
+        <span class="time-badge">~1.5 phút</span>
+      </div>
+      <h2>Cơ Chế RAG &amp; Tự Học Omni-Learn (Chống Ảo Giác AI)</h2>
+      <div class="rag-flow">
+        <div class="rag-node">
+          <div class="rn-step">Bước 1 — Retrieve</div>
+          <div class="rn-title">Truy xuất Vector</div>
+          <div class="rn-desc">FAISS + MiniLM tìm vụ việc tương đồng trong 20 bài báo chính thống (+ fallback lọc stopwords).</div>
+        </div>
+        <div class="rag-node">
+          <div class="rn-step">Bước 2 — Filter</div>
+          <div class="rn-title">Lọc nhiễu an toàn</div>
+          <div class="rn-desc">Loại bỏ <em>"Mẫu an toàn"</em>, tách bạch nguồn chính thống với bài tự học để tránh báo động giả.</div>
+        </div>
+        <div class="rag-node">
+          <div class="rn-step">Bước 3 — Augment</div>
+          <div class="rn-title">Bơm ngữ cảnh</div>
+          <div class="rn-desc">Đưa thủ đoạn thực tế &amp; nguồn báo Bộ Công an / Bộ TT&amp;TT vào Prompt cho Gemini.</div>
+        </div>
+        <div class="rag-node">
+          <div class="rn-step">Bước 4 — Generate</div>
+          <div class="rn-title">Phán quyết có nguồn</div>
+          <div class="rn-desc">Xuất JSON 6 trường kèm link bài báo gốc và tích lũy thủ đoạn mới qua Omni-Learn.</div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:24%;">Tiêu chí so sánh</th>
+            <th style="width:36%;">Chỉ gọi LLM thuần</th>
+            <th>Kết hợp RAG trong Lá Chắn Số</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Độ tin cậy</strong></td>
+            <td>Trả lời chung chung, khó kiểm chứng nguồn</td>
+            <td><strong>Dẫn đúng bài báo chính thống</strong> (Cục ATTT, A05, VnExpress...) kèm link đọc gốc</td>
+          </tr>
+          <tr>
+            <td><strong>Cập nhật kịch bản mới</strong></td>
+            <td>Phụ thuộc dữ liệu huấn luyện cũ của hãng</td>
+            <td>Cập nhật tức thì qua <code>scam_knowledge.json</code> và cơ chế tự học <strong>Omni-Learn</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Độ chính xác tiếng Việt</strong></td>
+            <td>Dễ ghép nhầm khi người dùng viết tắt/không dấu</td>
+            <td>Kết hợp <strong>Vector ngữ nghĩa MiniLM</strong> + lọc stopwords + chuẩn hóa tiếng Việt</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="script-box">
+        <strong>Gợi ý lời nói:</strong> "Người dân — nhất là người lớn tuổi — sẽ không tin nếu AI chỉ nói suông. Nhờ RAG truy xuất đúng 20 bài báo chính thống rồi bơm vào ngữ cảnh, hệ thống vừa chống ảo giác AI, vừa đưa ra bằng chứng báo chí thuyết phục ngay trong kết quả."
+      </div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide">
+      <div class="slide-head">
+        <span class="slide-tag green">Slide 4 / 8 — Frontend &amp; Trợ năng</span>
+        <span class="time-badge">~1 phút</span>
+      </div>
+      <h2>Chức Năng Tầng Frontend (Next.js 15) &amp; Thiết Kế Trải Nghiệm</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h4>4 Màn hình chuyên biệt (App Router)</h4>
+          <ul style="margin-bottom:0;">
+            <li><strong>Kiểm tra tin nhắn (<code>/</code>):</strong> Ô nhập trên đầu, <code>RiskGauge</code> bán nguyệt, tô sáng từ khóa nguy hiểm, lưu phiên <code>sessionStorage</code>.</li>
+            <li><strong>Soi bill giả (<code>/fake-bill</code>):</strong> Chọn mẫu/tải ảnh trước, bấm <em>Kiểm tra ngay</em>, Lightbox phóng to soi chi tiết.</li>
+            <li><strong>Đấu trường (<code>/game</code>):</strong> 15 kịch bản × 3 lượt, thanh máu HP, lưu điểm cao nhất vào <code>localStorage</code>.</li>
+            <li><strong>Thư viện (<code>/library</code>):</strong> Tách nguồn chính thống vs AI tự học, tìm kiếm tức thì, tổng đài 156/5656.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h4>Tối ưu cho cả người trẻ &amp; người lớn tuổi</h4>
+          <ul style="margin-bottom:0;">
+            <li><strong>Light / Dark Mode Zero-FOUC:</strong> Nhận diện theo hệ điều hành, không nháy màn hình khi tải trang.</li>
+            <li><strong>Chữ to, dễ đọc (115% / 130% / 145%):</strong> Phóng đại <strong>tức thì 0ms</strong> dùng đơn vị <code>rem</code>, không vỡ khung.</li>
+            <li><strong>Tối ưu Mobile:</strong> Sidebar tự thu thành Menu trượt, ô nhập chat xếp hàng rộng rãi dễ gõ.</li>
+            <li><strong>Nút SOS toàn cục:</strong> Nút đỏ <em>"Tôi lỡ bị lừa"</em> luôn ghim sẵn ở mọi trang.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide">
+      <div class="slide-head">
+        <span class="slide-tag">Slide 5 / 8 — Demo Kiểm thử (Phần 1)</span>
+        <span class="time-badge">~2 phút</span>
+      </div>
+      <h2>Ưu Điểm Các Tác Vụ Lúc Kiểm Thử: Chat &amp; Soi Bill Giả</h2>
+
+      <div class="demo-step">
+        <div class="step-head">
+          <span class="step-title">Tác vụ 1: Kiểm tra tin nhắn lừa đảo (1 chạm)</span>
+          <span class="step-route">Trang chủ /</span>
+        </div>
+        <p style="margin:0 0 6px;"><strong>Thao tác:</strong> Bấm <em>Dán nhanh</em> hoặc chọn thẻ mẫu <em>"Giả danh ngân hàng khóa thẻ"</em> (hoặc gõ từ khóa + nhấn <code>Tab</code>).</p>
+        <p style="margin:0;"><strong>Ưu điểm lúc kiểm thử:</strong> Chỉ cần 1 cú click để lên đầy đủ <code>RiskGauge 78/100</code>, cảnh báo đuôi <code>.xyz</code>, bẫy tâm lý, bài báo RAG và nút <strong>Sao chép cảnh báo</strong> gửi nhanh cho người thân.</p>
+      </div>
+
+      <div class="demo-step">
+        <div class="step-head">
+          <span class="step-title">Tác vụ 2: Kiểm chứng tin nhắn an toàn (Chống báo động giả)</span>
+          <span class="step-route">Trang chủ /</span>
+        </div>
+        <p style="margin:0 0 6px;"><strong>Thao tác:</strong> Chọn thẻ <em>"Tin nhắn sinh hoạt an toàn"</em>.</p>
+        <p style="margin:0;"><strong>Ưu điểm lúc kiểm thử:</strong> Điểm về <code>12/100 — An toàn</code>, giao diện tự đổi sang <strong>tông xanh lá dịu</strong> và nút đổi thành <strong>Sao chép kết quả</strong> — chứng minh AI phân biệt rạch ròi, không báo động giả.</p>
+      </div>
+
+      <div class="demo-step" style="margin-bottom:0;">
+        <div class="step-head">
+          <span class="step-title">Tác vụ 3: Giám định biên lai chuyển khoản 2 lớp</span>
+          <span class="step-route">/fake-bill</span>
+        </div>
+        <p style="margin:0 0 6px;"><strong>Thao tác:</strong> Chọn <em>Mẫu bill giả</em> → bấm <strong>Kiểm tra ngay</strong> → bấm <strong>Phóng to (Lightbox)</strong> → đối chiếu với <em>Mẫu bill thật</em>.</p>
+        <p style="margin:0;"><strong>Ưu điểm lúc kiểm thử:</strong> Chỉ gọi API khi bấm nút (tiết kiệm quota, không gọi trùng), hiển thị rõ <strong>mức độ rủi ro</strong> cùng dấu vết <code>C2PA/ChatGPT</code> và phân tích pixel để người xem kiểm chứng bằng mắt.</p>
+      </div>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide">
+      <div class="slide-head">
+        <span class="slide-tag">Slide 6 / 8 — Demo Kiểm thử (Phần 2)</span>
+        <span class="time-badge">~1.5 phút</span>
+      </div>
+      <h2>Ưu Điểm Các Tác Vụ Lúc Kiểm Thử: Game, Thư Viện, Trợ Năng &amp; SOS</h2>
+
+      <div class="demo-step">
+        <div class="step-head">
+          <span class="step-title">Tác vụ 4: Thực hành phản xạ trên Đấu trường lừa đảo</span>
+          <span class="step-route">/game</span>
+        </div>
+        <p style="margin:0;"><strong>Thao tác &amp; Ưu điểm:</strong> Chọn kịch bản <em>CTV Shopee</em>, trả lời bằng nút chọn hoặc tự gõ tiếng Việt không dấu → Trọng tài AI chấm điểm ngay (<code>+30 điểm</code>), giải thích cặn kẽ và tự lưu tiến độ vào <code>localStorage</code>.</p>
+      </div>
+
+      <div class="demo-step">
+        <div class="step-head">
+          <span class="step-title">Tác vụ 5: Lọc nhanh trên Thư viện cảnh báo</span>
+          <span class="step-route">/library</span>
+        </div>
+        <p style="margin:0;"><strong>Thao tác &amp; Ưu điểm:</strong> Chuyển tab <em>Bài báo chính thống (20)</em> / <em>AI tự học</em>, gõ <code>vneid</code> → lọc tức thì đúng bài cần tìm, giúp người dùng tra cứu lại thủ đoạn rõ ràng.</p>
+      </div>
+
+      <div class="demo-step" style="margin-bottom:0;">
+        <div class="step-head">
+          <span class="step-title">Tác vụ 6: Bật Chữ to 145%, Sáng/Tối &amp; Nút Cấp cứu Giờ Vàng</span>
+          <span class="step-route">Toàn hệ thống</span>
+        </div>
+        <p style="margin:0;"><strong>Thao tác &amp; Ưu điểm:</strong> Chuyển <em>Chế độ Sáng/Tối</em> và bật <em>Chữ to 145%</em> phản hồi <strong>0ms không vỡ khung</strong>; bấm nút đỏ <strong>Tôi lỡ bị lừa</strong> mở ngay quy trình 15 phút và <strong>7 hotline ngân hàng + Cục A05</strong> gọi 1 chạm.</p>
+      </div>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide">
+      <div class="slide-head">
+        <span class="slide-tag green">Slide 7 / 8 — Lợi ích Thực tế</span>
+        <span class="time-badge">~1 phút</span>
+      </div>
+      <h2>Lợi Ích Thực Tế Của Các Chức Năng Đã Xây Dựng</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:28%;">Chức năng có sẵn</th>
+            <th>Lợi ích trực tiếp cho người dùng &amp; cộng đồng</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Kiểm tra tin nhắn &amp; link + RAG</strong></td>
+            <td>Phát hiện lừa đảo trong vài giây, có điểm rủi ro <code>0–100</code> và <strong>dẫn nguồn báo chính thống</strong> giúp người dùng tin tưởng làm theo.</td>
+          </tr>
+          <tr>
+            <td><strong>Soi biên lai 2 lớp</strong></td>
+            <td>Bảo vệ chủ shop online và người dân trước làn sóng làm giả bill chuyển khoản bằng AI / Photoshop.</td>
+          </tr>
+          <tr>
+            <td><strong>Đấu trường lừa đảo (15 kịch bản)</strong></td>
+            <td>"Tiêm vắc-xin tâm lý" qua thực hành hội thoại thực tế, giúp người dùng chủ động nhận diện bẫy trước khi bị lừa.</td>
+          </tr>
+          <tr>
+            <td><strong>Cấp cứu Giờ Vàng (15 phút)</strong></td>
+            <td>Hướng dẫn đúng thứ tự hành động khi đang hoảng loạn (khóa thẻ → ngắt mạng → gọi Cục A05) để giảm thiểu thiệt hại.</td>
+          </tr>
+          <tr>
+            <td><strong>Trợ năng &amp; Fallback Offline</strong></td>
+            <td>Thân thiện từ Gen Z đến người cao tuổi (chữ to <code>0ms</code>, Mobile gọn, <strong>0 lỗi Console/API</strong>) và vẫn hoạt động khi mất mạng.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SLIDE 8 -->
+    <section class="slide">
+      <div class="slide-head">
+        <span class="slide-tag purple">Slide 8 / 8 — Mã QR &amp; Hỏi đáp</span>
+        <span class="time-badge">~1 phút</span>
+      </div>
+      <h2>Quét Mã QR Trải Nghiệm &amp; Câu Hỏi Phản Biện</h2>
+
+      <div class="qr-customizer no-print">
+        <span><strong>Đổi nhanh QR #4 (Link Demo Cloud nếu deploy):</strong></span>
+        <input id="demoUrlInput" type="text" value="http://localhost:3000" placeholder="Nhập link Vercel / Render / ngrok..." />
+        <button type="button" onclick="updateDemoQr()">Cập nhật QR #4</button>
+      </div>
+
+      <div class="qr-grid">
+        <div class="qr-card">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=https%3A%2F%2Fgithub.com%2FGryffinDor-19%2FAnti-Scam-AI" alt="QR GitHub" />
+          <div class="qr-title">1. Kho mã nguồn GitHub</div>
+          <div class="qr-url">github.com/GryffinDor-19/Anti-Scam-AI</div>
+        </div>
+        <div class="qr-card">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=https%3A%2F%2Fcanhbao.khonggianmang.vn" alt="QR Cổng Cảnh báo" />
+          <div class="qr-title">2. Cổng Cảnh báo Quốc gia</div>
+          <div class="qr-url">canhbao.khonggianmang.vn</div>
+        </div>
+        <div class="qr-card">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=tel%3A0692348560" alt="QR Cục A05" />
+          <div class="qr-title">3. Gọi nhanh Cục A05</div>
+          <div class="qr-url">tel:0692348560</div>
+        </div>
+        <div class="qr-card">
+          <img id="demoQrImg" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=http%3A%2F%2Flocalhost%3A3000" alt="QR Demo" />
+          <div class="qr-title">4. Truy cập Web App</div>
+          <div id="demoQrText" class="qr-url">http://localhost:3000</div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h4>3 Câu Hỏi Giảng Viên Hay Hỏi &amp; Ý Trả Lời Nhanh</h4>
+        <ol style="margin-bottom:0;">
+          <li><strong>Hết API key / mất mạng có chạy được không?</strong> → Có. Tin nhắn tự fallback sang <code>Dynamic Scorer</code> cục bộ; soi bill tự fallback sang phân tích pháp y số <code>EXIF/C2PA/Pixel</code>.</li>
+          <li><strong>RAG khác gì tìm từ khóa thường?</strong> → Dùng vector <code>FAISS + MiniLM</code> hiểu ngữ nghĩa (kể cả khi đổi cách diễn đạt), lọc bỏ mẫu an toàn rồi bơm bài báo chính thống vào Prompt để AI lập luận có dẫn nguồn.</li>
+          <li><strong>Vì sao nâng cấp từ Streamlit lên Next.js 15?</strong> → Tách riêng Frontend/Backend, bỏ reload toàn trang, hỗ trợ Chữ to &amp; Light/Dark <code>0ms</code>, tối ưu Mobile và đạt <strong>0 lỗi Console / 0 lỗi API</strong> khi kiểm thử E2E.</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function updateDemoQr() {
+      var input = document.getElementById('demoUrlInput');
+      var val = (input.value || '').trim() || 'http://localhost:3000';
+      document.getElementById('demoQrImg').src =
+        'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=' + encodeURIComponent(val);
+      document.getElementById('demoQrText').textContent = val;
+    }
+  </script>
+</body>
+</html>
