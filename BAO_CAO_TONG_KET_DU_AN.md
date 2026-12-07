@@ -105,8 +105,8 @@ flowchart LR
 ## SLIDE 6 — Demo Kiểm Thử Trực Tiếp & Ưu Điểm Từng Tác Vụ (Phần 2) *(~1.5 phút)*
 
 ### Tác vụ 4: Thực hành trên Đấu trường lừa đảo (`/game`)
-- **Thao tác demo:** Chọn 1 tình huống (VD: *CTV Shopee đánh giá 5 sao*) → trả lời lượt 1 (chọn phương án nhanh hoặc tự gõ tiếng Việt không dấu).
-- **Ưu điểm khi kiểm thử & sử dụng:** Trọng tài AI chấm điểm ngay (`+30 điểm`), giải thích tại sao đúng/sai và lưu lịch sử điểm cao nhất vào `localStorage` — giúp người dùng **"tiêm vắc-xin tâm lý"** trước khi gặp kẻ lừa đảo thật.
+- **Thao tác demo:** Chọn 1 tình huống (VD: *CTV Shopee đánh giá 5 sao*) → chọn 1 trong 3 phương án phản xạ (A / B / C) ở từng lượt.
+- **Ưu điểm khi kiểm thử & sử dụng:** Thao tác chạm 1 lần cực dễ cho cả người lớn tuổi lẫn trẻ nhỏ; Trọng tài AI chấm điểm ngay (`+30 điểm`), giải thích tại sao đúng/sai và lưu lịch sử điểm cao nhất vào `localStorage` — giúp người dùng **"tiêm vắc-xin tâm lý"** trước khi gặp kẻ lừa đảo thật.
 
 ### Tác vụ 5: Tra cứu Thư viện cảnh báo (`/library`)
 - **Thao tác demo:** Chuyển tab *Bài báo chính thống (20)* / *AI tự học*, gõ từ khóa `vneid` vào ô tìm kiếm.

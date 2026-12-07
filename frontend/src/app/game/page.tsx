@@ -40,7 +40,6 @@ export default function ScamGamePage() {
   const [score, setScore] = useState(0);
   const [logs, setLogs] = useState<TurnLog[]>([]);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
-  const [freeText, setFreeText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [finished, setFinished] = useState(false);
 
@@ -103,7 +102,6 @@ export default function ScamGamePage() {
     setScore(0);
     setLogs([]);
     setSelectedOpt(null);
-    setFreeText("");
     setFinished(false);
   };
 
@@ -113,8 +111,7 @@ export default function ScamGamePage() {
   };
 
   const handleSubmitTurn = async () => {
-    if (!activeScenario || submitting) return;
-    if (selectedOpt === null && !freeText.trim()) return;
+    if (!activeScenario || submitting || selectedOpt === null) return;
 
     const currentStage = activeScenario.stages[stageIdx];
     setSubmitting(true);
@@ -122,8 +119,7 @@ export default function ScamGamePage() {
       const res = await evaluateGameAnswerApi({
         scenario_id: activeScenario.id,
         stage_index: stageIdx,
-        option_index: selectedOpt !== null ? selectedOpt : undefined,
-        free_text: selectedOpt === null ? freeText.trim() : undefined,
+        option_index: selectedOpt,
       });
 
       const nextHp = Math.max(0, hp + res.hp_delta);
@@ -139,7 +135,6 @@ export default function ScamGamePage() {
         },
       ]);
       setSelectedOpt(null);
-      setFreeText("");
 
       if (res.is_last_stage || nextHp <= 0) {
         setFinished(true);
@@ -216,8 +211,8 @@ export default function ScamGamePage() {
           const evBg = isSafe
             ? "var(--r-safe-soft)"
             : isRisky
-            ? "var(--r-danger-soft)"
-            : "var(--r-warn-soft)";
+              ? "var(--r-danger-soft)"
+              : "var(--r-warn-soft)";
           return (
             <div key={i} className="space-y-3">
               <div className="ribbon-recessed p-4">
@@ -290,15 +285,11 @@ export default function ScamGamePage() {
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => {
-                    setSelectedOpt(idx);
-                    setFreeText("");
-                  }}
-                  className={`w-full text-left px-4 py-3 rounded-xl text-sm transition cursor-pointer ${
-                    selectedOpt === idx
-                      ? "ribbon-part text-[var(--r-ink)] font-medium"
-                      : "ribbon-recessed text-[var(--r-ink-2)] hover:text-[var(--r-ink)]"
-                  }`}
+                  onClick={() => setSelectedOpt(idx)}
+                  className={`w-full text-left px-4 py-3 rounded-xl text-sm transition cursor-pointer ${selectedOpt === idx
+                    ? "ribbon-part text-[var(--r-ink)] font-medium"
+                    : "ribbon-recessed text-[var(--r-ink-2)] hover:text-[var(--r-ink)]"
+                    }`}
                   style={selectedOpt === idx ? { borderColor: "var(--r-accent)" } : undefined}
                 >
                   <span className="font-mono font-semibold mr-2" style={{ color: "var(--r-accent)" }}>
@@ -309,26 +300,10 @@ export default function ScamGamePage() {
               ))}
             </div>
 
-            <div className="space-y-1.5 pt-1">
-              <label className="text-xs text-[var(--r-muted)]">
-                Hoặc tự nhập câu trả lời của bạn
-              </label>
-              <input
-                type="text"
-                value={freeText}
-                onChange={(e) => {
-                  setFreeText(e.target.value);
-                  if (e.target.value.trim()) setSelectedOpt(null);
-                }}
-                placeholder="Nhập phản hồi của bạn..."
-                className="ribbon-recessed w-full px-3.5 py-2.5 text-sm text-[var(--r-ink)] placeholder-[var(--r-muted)] focus:outline-none focus:border-[var(--r-accent)]"
-              />
-            </div>
-
-            <div className="flex justify-end">
+            <div className="flex justify-end pt-1">
               <button
                 type="button"
-                disabled={submitting || (selectedOpt === null && !freeText.trim())}
+                disabled={submitting || selectedOpt === null}
                 onClick={handleSubmitTurn}
                 className="ribbon-btn-accent inline-flex items-center gap-2 px-5 py-2.5 rounded-xl disabled:opacity-40 text-sm font-semibold cursor-pointer"
               >
